@@ -47,10 +47,7 @@ class CountUpDownField extends WatchUi.DataField {
     //! Read the settings. A changed interval, direction, type or repetition starts
     //! the counter again; the other settings leave it alone.
     function loadSettings() as Void {
-        var interval = Properties.getValue("countInterval") as Number;
-        if (interval < 1) {
-            interval = 1;
-        }
+        var interval = readInterval();
         var startsUp = Properties.getValue("countDirectionUp") as Boolean;
         var mirrored = Properties.getValue("countTypeMirrored") as Boolean;
         var repeated = Properties.getValue("countRepetitionMode") as Boolean;
@@ -66,6 +63,11 @@ class CountUpDownField extends WatchUi.DataField {
             earlierEndpoints = 0;
             alertedEndpoints = 0;
         }
+    }
+
+    //! Pick up settings changed on the watch since the field was last visible.
+    function onShow() as Void {
+        loadSettings();
     }
 
     private function readActivity(info as Activity.Info) as Void {
@@ -129,7 +131,7 @@ class CountUpDownField extends WatchUi.DataField {
         dc.clear();
         locate(dc);
 
-        var time = Lang.format("$1$:$2$", [(counter.value / 60).format("%02d"), (counter.value % 60).format("%02d")]);
+        var time = formatSeconds(counter.value);
         var status = !isRunning ? "Paused" : (counter.countingUp ? "Count Up" : "Count Down");
         var resets = "Resets: " + (earlierEndpoints + counter.endpoints);
 

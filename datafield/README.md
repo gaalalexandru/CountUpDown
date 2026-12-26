@@ -11,7 +11,11 @@ By default it counts up for 60 seconds, then down for 60 seconds, and so on: one
 
 ## Settings
 
-Change them in the Connect IQ phone app: interval in seconds, starting direction, Mirrored, Repeated, Restart on Lap, Beep and Vibrate. Changing the interval, direction, type or repetition starts the counter again.
+Change them on the watch or in the Connect IQ phone app: interval, starting direction, type, repetition, Restart on Lap, Beep and Vibrate.
+
+On the watch, open the activity's menu and choose the Connect IQ fields item. Garmin supports this from API 3.2, which covers every watch in the manifest, but decides per model where the item appears. Garmin has said that Venu 2 hides it during an activity, so set the field up before starting on Venu models.
+
+ Changing the interval, direction, type or repetition starts the counter again.
 
 **Restart on Lap** is off by default. In Strength, Lap also ends or starts a set.
 
@@ -26,4 +30,4 @@ Change them in the Connect IQ phone app: interval in seconds, starting direction
 
 Build `datafield/monkey.jungle` with the Connect IQ SDK. The counting rules have unit tests in `source/IntervalCounterTest.mc`.
 
-A field copied to a watch over USB uses the defaults, because phone settings need a store install (a beta upload is enough).
+A field copied to a watch over USB uses the defaults, until you change the settings on the watch. Phone settings need a store install (a beta upload is enough).
