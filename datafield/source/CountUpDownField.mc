@@ -4,10 +4,13 @@ using Toybox.Application.Properties;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //! Follows the activity timer: counts while it runs, pauses and resets with it.
 class CountUpDownField extends WatchUi.DataField {
+    private const BEZEL_MARGIN = 2; // pixels kept free at the edge of a round screen
+
     private var counter as IntervalCounter;
     private var timingKey as String = "";       // settings that define the counter
     private var restartOnLap as Boolean = false;
@@ -19,6 +22,13 @@ class CountUpDownField extends WatchUi.DataField {
     private var earlierEndpoints as Number = 0; // reached before the last restart on Lap
     private var alertedEndpoints as Number = 0;
     private var isRunning as Boolean = false;
+
+    // Where the field is drawn; see locate().
+    private var centerX as Number = 0;
+    private var centerY as Number = 0;
+    private var fieldX as Number = 0;
+    private var fieldY as Number = 0;
+    private var radius as Number = 0;           // 0 on screens that are not round
 
     function initialize() {
         DataField.initialize();
@@ -117,35 +127,101 @@ class CountUpDownField extends WatchUi.DataField {
         var foreground = (background == Graphics.COLOR_BLACK) ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
         dc.setColor(foreground, background);
         dc.clear();
+        locate(dc);
 
-        var centerX = dc.getWidth() / 2;
-        var centerY = dc.getHeight() / 2;
         var time = Lang.format("$1$:$2$", [(counter.value / 60).format("%02d"), (counter.value % 60).format("%02d")]);
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var status = !isRunning ? "Paused" : (counter.countingUp ? "Count Up" : "Count Down");
+        var resets = "Resets: " + (earlierEndpoints + counter.endpoints);
 
+        // Measure with the widest texts, so the layout doesn't change while counting.
         var labelHeight = dc.getFontHeight(Graphics.FONT_XTINY);
-        var showLabels = dc.getHeight() >= 2 * labelHeight + dc.getFontHeight(Graphics.FONT_NUMBER_MILD);
-        var timeHeight = showLabels ? dc.getHeight() - 2 * labelHeight : dc.getHeight();
-        var font = largestFont(dc, time, dc.getWidth() * 8 / 10, timeHeight);
-        dc.drawText(centerX, centerY, font, time, center);
+        var labelWidth = dc.getTextWidthInPixels("Count Down", Graphics.FONT_XTINY);
+        var resetsWidth = dc.getTextWidthInPixels("Resets: 000", Graphics.FONT_XTINY);
+        if (resetsWidth > labelWidth) {
+            labelWidth = resetsWidth;
+        }
 
-        if (showLabels) {
+        var font = largestFont(dc, dc.getHeight() - 2 * labelHeight);
+        if (font != null) {
             var offset = (dc.getFontHeight(font) + labelHeight) / 2;
-            var status = !isRunning ? "Paused" : (counter.countingUp ? "Count Up" : "Count Down");
-            dc.drawText(centerX, centerY - offset, Graphics.FONT_XTINY, status, center);
-            dc.drawText(centerX, centerY + offset, Graphics.FONT_XTINY,
-                        "Resets: " + (earlierEndpoints + counter.endpoints), center);
+            if (fits(dc, labelWidth, labelHeight, -offset) && fits(dc, labelWidth, labelHeight, offset)) {
+                drawCentered(dc, font, time, 0);
+                drawCentered(dc, Graphics.FONT_XTINY, status, -offset);
+                drawCentered(dc, Graphics.FONT_XTINY, resets, offset);
+                return;
+            }
+        }
+        font = largestFont(dc, dc.getHeight());
+        drawCentered(dc, (font != null) ? font : Graphics.FONT_XTINY, time, 0);
+    }
+
+    //! Find where the field sits on a round screen, and the point to center text on.
+    //! A side that the bezel cuts lies against the edge of the screen.
+    private function locate(dc as Graphics.Dc) as Void {
+        var settings = System.getDeviceSettings();
+        centerX = dc.getWidth() / 2;
+        centerY = dc.getHeight() / 2;
+        radius = 0;
+        if (settings.screenShape != System.SCREEN_SHAPE_ROUND) {
+            return;
+        }
+        radius = settings.screenWidth / 2;
+        var flags = getObscurityFlags();
+        var left = (flags & OBSCURE_LEFT) != 0;
+        var right = (flags & OBSCURE_RIGHT) != 0;
+        var top = (flags & OBSCURE_TOP) != 0;
+        var bottom = (flags & OBSCURE_BOTTOM) != 0;
+        fieldX = fieldStart(left, right, dc.getWidth());
+        fieldY = fieldStart(top, bottom, dc.getHeight());
+        if (left != right && top != bottom) {
+            // A corner: move the text away from the bezel.
+            centerX += (left ? 1 : -1) * dc.getWidth() / 10;
+            centerY += (top ? 1 : -1) * dc.getHeight() / 10;
         }
     }
 
-    private function largestFont(dc as Graphics.Dc, text as String, width as Number, height as Number) as Graphics.FontDefinition {
+    private function fieldStart(cutAtStart as Boolean, cutAtEnd as Boolean, size as Number) as Number {
+        if (cutAtStart == cutAtEnd) {
+            return radius - size / 2; // full width or height, or in the middle
+        }
+        return cutAtStart ? 0 : 2 * radius - size;
+    }
+
+    //! Whether text of this size, offset vertically from the center, is fully visible.
+    private function fits(dc as Graphics.Dc, width as Number, height as Number, offset as Number) as Boolean {
+        var left = centerX - width / 2;
+        var top = centerY + offset - height / 2;
+        if (left < 0 || top < 0 || left + width > dc.getWidth() || top + height > dc.getHeight()) {
+            return false;
+        }
+        if (radius == 0) {
+            return true;
+        }
+        // Distance from the middle of the screen to the farthest corner of the text.
+        var dx = farthest(fieldX + left - radius, width);
+        var dy = farthest(fieldY + top - radius, height);
+        return dx * dx + dy * dy <= (radius - BEZEL_MARGIN) * (radius - BEZEL_MARGIN);
+    }
+
+    private function farthest(start as Number, size as Number) as Number {
+        var end = start + size;
+        return (-start > end) ? -start : end;
+    }
+
+    private function drawCentered(dc as Graphics.Dc, font as Graphics.FontDefinition, text as String, offset as Number) as Void {
+        dc.drawText(centerX, centerY + offset, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    //! The largest font in which the time is fully visible, or null.
+    private function largestFont(dc as Graphics.Dc, height as Number) as Graphics.FontDefinition? {
         var fonts = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM,
                      Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL] as Array<Graphics.FontDefinition>;
         for (var i = 0; i < fonts.size(); i++) {
-            if (dc.getFontHeight(fonts[i]) <= height && dc.getTextWidthInPixels(text, fonts[i]) <= width) {
+            var fontHeight = dc.getFontHeight(fonts[i]);
+            if (fontHeight <= height && fits(dc, dc.getTextWidthInPixels("00:00", fonts[i]), fontHeight, 0)) {
                 return fonts[i];
             }
         }
-        return Graphics.FONT_XTINY;
+        return null;
     }
 }
