@@ -162,7 +162,9 @@ The [property resource](resources/properties/properties.xml) declares 30 seconds
 
 ### Supported targets
 
-The launcher icon is shipped at each watch's native size. Sizes other than the 40×40 default live in `resources-<product id>/drawables`, so the compiler never rescales the icon. On the AMOLED fēnix 8 models, the on-screen icons (direction arrows, repeat, count-type, speaker, and vibration) are shipped larger in `resources-<product id>/drawables/icons`, so they stay proportional to the higher-resolution display instead of looking undersized.
+The launcher icon is shipped at each watch's native size. Sizes other than the 40×40 default live in a device-specific or common resource folder, so the compiler never rescales the icon. AMOLED models also get larger on-screen icons (direction arrows, repeat, count-type, speaker, and vibration) in that folder's `drawables/icons`, so they stay proportional to the higher-resolution display instead of looking undersized.
+
+Watches that can use the same icons share one common folder, assigned per product in [monkey.jungle](monkey.jungle): `resources-common-416x416` serves the fēnix 8 43 mm and the fēnix 9 / 9 Pro 43 mm, and `resources-common-454x454` serves the fēnix 8 47 mm/51 mm and the fēnix 9 / 9 Pro 47 mm and 51 mm. The `devices.txt` file in each lists the watches and their relevant properties. To add a watch to a common folder, add its line to `monkey.jungle` and its entry to `devices.txt`; do not copy the folder.
 
 #### Everyday / lifestyle
 
@@ -210,6 +212,13 @@ The launcher icon is shipped at each watch's native size. Sizes other than the 4
 | fēnix 8 Pro | `fenix8pro47mm` | 65×65 | AMOLED, 65×65 launcher icon |
 | fēnix 8 Solar 47mm | `fenix8solar47mm` | 40×40 | Solar/MIP display |
 | fēnix 8 Solar 51mm | `fenix8solar51mm` | 40×40 | Solar/MIP display |
+| fēnix 9 43mm | `fenix943mm` | 60×60 | Round AMOLED, 416×416 |
+| fēnix 9 47mm/51mm | `fenix947mm` | 65×65 | Round AMOLED, 454×454 |
+| fēnix 9 Pro 43mm | `fenix9pro43mm` | 60×60 | Round AMOLED, 416×416 |
+| fēnix 9 Pro 47mm | `fenix9pro47mm` | 65×65 | Round AMOLED, 454×454 |
+| fēnix 9 Pro 51mm | `fenix9pro51mm` | 65×65 | Round AMOLED, 466×466, the only target of this size |
+| fēnix 9 Pro Solar 47mm | `fenix9prosolar47mm` | 40×40 | Solar/MIP display, 260×260 |
+| fēnix 9 Pro Solar 51mm | `fenix9prosolar51mm` | 40×40 | Solar/MIP display, 280×280 |
 
 The fēnix 5 and fēnix 6 families are **not** in the manifest: current SDK releases no longer ship their device profiles, and listing unrecognized IDs makes **Export Project** fail with "Device ids … are not recognized". Their product IDs are preserved in [`manifest.xml.bak`](manifest.xml.bak) so a separate legacy branch can build them with an older SDK. fēnix 3, fēnix 3 HR, and fēnix Chronos are also absent — they are Connect IQ 1.4 devices, below the manifest's `minApiLevel` of 3.0.0, and the Settings screen depends on `WatchUi.Menu2`, which needs API 3.1.
 
