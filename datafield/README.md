@@ -15,7 +15,7 @@ Change them on the watch: interval, starting direction, type, repetition, Restar
 
 On the watch, open the activity's menu and choose the Connect IQ fields item. Garmin supports this from API 3.2, which covers every watch in the manifest, but decides per model where the item appears. Garmin has said that Venu 2 hides it during an activity, so set the field up before starting on Venu models.
 
- Changing the interval, direction, type or repetition starts the counter again.
+Changing the interval, direction, type or repetition starts the counter again.
 
 **Restart on Lap** is off by default. In Strength, Lap also ends or starts a set.
 
