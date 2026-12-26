@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 using Toybox.Application.Properties;
 
 //! Settings on the watch, opened from the activity's Connect IQ Fields menu.
-//! They change the same properties as the settings in the phone app.
+//! There are no settings in the phone app.
 class FieldSettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => WatchUi.loadResource(Rez.Strings.SettingsTitle) as String});

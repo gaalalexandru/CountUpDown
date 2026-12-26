@@ -2,11 +2,4 @@
     <string id="AppName">CountUpDown Field</string>
     <string id="SettingsTitle">Settings</string>
     <string id="TimePickerTitle">Target Time</string>
-    <string id="IntervalTitle">Count Interval (seconds)</string>
-    <string id="DirectionUpTitle">Start by Counting Up</string>
-    <string id="MirroredTitle">Mirrored (reverse at each end)</string>
-    <string id="RepeatedTitle">Repeated</string>
-    <string id="RestartOnLapTitle">Restart on Lap</string>
-    <string id="BeepTitle">Beep</string>
-    <string id="VibrateTitle">Vibrate</string>
 </strings>
