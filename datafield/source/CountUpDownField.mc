@@ -1,0 +1,151 @@
+import Toybox.Activity;
+import Toybox.Application;
+using Toybox.Application.Properties;
+import Toybox.Attention;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+//! Follows the activity timer: counts while it runs, pauses and resets with it.
+class CountUpDownField extends WatchUi.DataField {
+    private var counter as IntervalCounter;
+    private var timingKey as String = "";       // settings that define the counter
+    private var restartOnLap as Boolean = false;
+    private var beepEnabled as Boolean = true;
+    private var vibrateEnabled as Boolean = true;
+
+    private var activitySeconds as Number = 0;
+    private var startSeconds as Number = 0;     // activity time at which the counter started
+    private var earlierEndpoints as Number = 0; // reached before the last restart on Lap
+    private var alertedEndpoints as Number = 0;
+    private var isRunning as Boolean = false;
+
+    function initialize() {
+        DataField.initialize();
+        counter = new IntervalCounter(60, true, true, true);
+        loadSettings();
+
+        // Joining an activity that is already running must not alert for the past.
+        var info = Activity.getActivityInfo();
+        if (info != null) {
+            startSeconds = 0;
+            readActivity(info);
+            alertedEndpoints = counter.endpoints;
+        }
+    }
+
+    //! Read the settings. A changed interval, direction, type or repetition starts
+    //! the counter again; the other settings leave it alone.
+    function loadSettings() as Void {
+        var interval = Properties.getValue("countInterval") as Number;
+        if (interval < 1) {
+            interval = 1;
+        }
+        var startsUp = Properties.getValue("countDirectionUp") as Boolean;
+        var mirrored = Properties.getValue("countTypeMirrored") as Boolean;
+        var repeated = Properties.getValue("countRepetitionMode") as Boolean;
+        restartOnLap = Properties.getValue("restartOnLap") as Boolean;
+        beepEnabled = Properties.getValue("beepEnabled") as Boolean;
+        vibrateEnabled = Properties.getValue("vibrateEnabled") as Boolean;
+
+        var key = interval + "/" + startsUp + "/" + mirrored + "/" + repeated;
+        if (!key.equals(timingKey)) {
+            timingKey = key;
+            counter = new IntervalCounter(interval, startsUp, mirrored, repeated);
+            startSeconds = activitySeconds;
+            earlierEndpoints = 0;
+            alertedEndpoints = 0;
+        }
+    }
+
+    private function readActivity(info as Activity.Info) as Void {
+        var milliseconds = info.timerTime;
+        activitySeconds = (milliseconds != null) ? milliseconds / 1000 : 0;
+        isRunning = (info.timerState == Activity.TIMER_STATE_ON);
+        if (activitySeconds < startSeconds) {
+            startSeconds = 0; // a new activity began
+        }
+        counter.update(activitySeconds - startSeconds);
+    }
+
+    //! Called by the watch about once a second.
+    function compute(info as Activity.Info) as Void {
+        readActivity(info);
+        if (counter.endpoints > alertedEndpoints) {
+            alertAtEndpoint();
+        }
+        alertedEndpoints = counter.endpoints;
+    }
+
+    function onTimerLap() as Void {
+        if (restartOnLap) {
+            earlierEndpoints += counter.endpoints;
+            startSeconds = activitySeconds;
+            alertedEndpoints = 0;
+            counter.update(0);
+        }
+    }
+
+    function onTimerReset() as Void {
+        activitySeconds = 0;
+        startSeconds = 0;
+        earlierEndpoints = 0;
+        alertedEndpoints = 0;
+        isRunning = false;
+        counter.update(0);
+    }
+
+    //! The same alerts as the watch app: two pulses at the target, one at zero.
+    private function alertAtEndpoint() as Void {
+        var atTarget = counter.lastEndpointWasTarget;
+        if (beepEnabled && (Attention has :playTone)) {
+            Attention.playTone(atTarget ? Attention.TONE_TIME_ALERT : Attention.TONE_INTERVAL_ALERT);
+        }
+        if (vibrateEnabled && (Attention has :vibrate)) {
+            Attention.vibrate(atTarget
+                ? [new Attention.VibeProfile(75, 200),
+                   new Attention.VibeProfile(0, 400),
+                   new Attention.VibeProfile(75, 200)]
+                : [new Attention.VibeProfile(75, 500)]);
+        }
+    }
+
+    //! The field can be a full screen or a small part of one, so everything is
+    //! measured. The status and the reset count are left out where they don't fit.
+    function onUpdate(dc as Graphics.Dc) as Void {
+        var background = getBackgroundColor();
+        var foreground = (background == Graphics.COLOR_BLACK) ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
+        dc.setColor(foreground, background);
+        dc.clear();
+
+        var centerX = dc.getWidth() / 2;
+        var centerY = dc.getHeight() / 2;
+        var time = Lang.format("$1$:$2$", [(counter.value / 60).format("%02d"), (counter.value % 60).format("%02d")]);
+        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+
+        var labelHeight = dc.getFontHeight(Graphics.FONT_XTINY);
+        var showLabels = dc.getHeight() >= 2 * labelHeight + dc.getFontHeight(Graphics.FONT_NUMBER_MILD);
+        var timeHeight = showLabels ? dc.getHeight() - 2 * labelHeight : dc.getHeight();
+        var font = largestFont(dc, time, dc.getWidth() * 8 / 10, timeHeight);
+        dc.drawText(centerX, centerY, font, time, center);
+
+        if (showLabels) {
+            var offset = (dc.getFontHeight(font) + labelHeight) / 2;
+            var status = !isRunning ? "Paused" : (counter.countingUp ? "Count Up" : "Count Down");
+            dc.drawText(centerX, centerY - offset, Graphics.FONT_XTINY, status, center);
+            dc.drawText(centerX, centerY + offset, Graphics.FONT_XTINY,
+                        "Resets: " + (earlierEndpoints + counter.endpoints), center);
+        }
+    }
+
+    private function largestFont(dc as Graphics.Dc, text as String, width as Number, height as Number) as Graphics.FontDefinition {
+        var fonts = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM,
+                     Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL] as Array<Graphics.FontDefinition>;
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getFontHeight(fonts[i]) <= height && dc.getTextWidthInPixels(text, fonts[i]) <= width) {
+                return fonts[i];
+            }
+        }
+        return Graphics.FONT_XTINY;
+    }
+}
