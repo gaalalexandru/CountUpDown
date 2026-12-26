@@ -143,7 +143,11 @@ class CountUpDownField extends WatchUi.DataField {
             labelWidth = resetsWidth;
         }
 
-        var font = largestFont(dc, dc.getHeight() - 2 * labelHeight);
+        var numberFonts = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM,
+                           Graphics.FONT_NUMBER_MILD] as Array<Graphics.FontDefinition>;
+
+        // The labels must leave room for a number font; a readable time comes first.
+        var font = largestFont(dc, numberFonts, dc.getHeight() - 2 * labelHeight);
         if (font != null) {
             var offset = (dc.getFontHeight(font) + labelHeight) / 2;
             if (fits(dc, labelWidth, labelHeight, -offset) && fits(dc, labelWidth, labelHeight, offset)) {
@@ -153,7 +157,10 @@ class CountUpDownField extends WatchUi.DataField {
                 return;
             }
         }
-        font = largestFont(dc, dc.getHeight());
+        font = largestFont(dc, numberFonts, dc.getHeight());
+        if (font == null) {
+            font = largestFont(dc, [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL] as Array<Graphics.FontDefinition>, dc.getHeight());
+        }
         drawCentered(dc, (font != null) ? font : Graphics.FONT_XTINY, time, 0);
     }
 
@@ -214,10 +221,8 @@ class CountUpDownField extends WatchUi.DataField {
         dc.drawText(centerX, centerY + offset, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    //! The largest font in which the time is fully visible, or null.
-    private function largestFont(dc as Graphics.Dc, height as Number) as Graphics.FontDefinition? {
-        var fonts = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM,
-                     Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL] as Array<Graphics.FontDefinition>;
+    //! The first of these fonts, largest first, in which the time is fully visible, or null.
+    private function largestFont(dc as Graphics.Dc, fonts as Array<Graphics.FontDefinition>, height as Number) as Graphics.FontDefinition? {
         for (var i = 0; i < fonts.size(); i++) {
             var fontHeight = dc.getFontHeight(fonts[i]);
             if (fontHeight <= height && fits(dc, dc.getTextWidthInPixels("00:00", fonts[i]), fontHeight, 0)) {
