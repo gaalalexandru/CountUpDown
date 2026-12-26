@@ -1,1 +1,4 @@
+# By default every subfolder is compiled, which would include the data field in datafield/.
+base.sourcePath = source
+
 project.manifest = manifest.xml
