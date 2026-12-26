@@ -2,5 +2,6 @@
     <string id="AppName">CountUpDown</string>
     <string id="DialogHeader">Confirm Exit?</string>
     <string id="timePickerTitle">Target Time</string>
+    <string id="holdPickerTitle">Max Hold</string>
     <string id="timeSeparator">:</string>
 </strings>

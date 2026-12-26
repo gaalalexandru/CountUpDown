@@ -10,7 +10,7 @@ CountUpDown is a Garmin Connect IQ watch app for timing an interval in either di
 
 1. Open **CountUpDown** from the watch's apps. It launches paused.
 2. Open the app's **Settings** using the watch's Menu action. Choose **Count Interval**, set **Target Time** to `00:30`, and confirm the picker.
-3. Set **Count Direction** to **Count Down** and **Count Repet** to **One Time**. Turn **Vibrate** on if you want a tactile alert. **Beep** appears on watches that support tones.
+3. Set **Count Direction** to **Count Down** and **Repetition** to **One Time**. Turn **Vibrate** on if you want a tactile alert. **Beep** appears on watches that support tones.
 4. Press **Back** from Settings. The timer shows `00:30` paused, ready to start. Confirming or canceling the interval picker first returns you to Settings, where you can finish choosing the other options.
 5. Tap the main screen or press **Select/Enter** to start counting; tap or press again to pause or resume at the current value. At `00:00`, the enabled alerts fire and the counter stops.
 
@@ -22,7 +22,9 @@ CountUpDown is a Garmin Connect IQ watch app for timing an interval in either di
 | Switch to counting up | Up button or swipe up | Changes the direction to Up. It never starts counting: while paused it stays paused, while counting it continues in the new direction. Use Select or tap to start. |
 | Switch to counting down | Down button or swipe down | Changes the direction to Down. It never starts counting: while paused it stays paused, while counting it continues in the new direction. Use Select or tap to start. |
 | Configure the timer | Device Menu action, or long-press the screen on touch-only models | Pauses counting while Settings is open, keeping the current value. Leaving Settings keeps that value unless you changed the interval, which reloads it to the new start; a direction change keeps the value. It stays paused until Select/tap. |
-| Save and exit | Back/Esc while paused, then **Yes** | Saves the timer configuration and closes the app. **No** keeps the session open. Back/Esc while running is consumed by the timer. |
+| Exit while paused | Back/Esc | Closes the app right away. |
+| Exit while counting | Back/Esc, then **Yes** | **No** keeps the session open. The timer keeps counting behind the dialog. |
+| End a hold | Any button, tap or swipe | Stops the repeating alert and does nothing else. See [Hold at reset](#hold-at-reset). |
 
 Selecting a direction that is already active leaves the running/paused state alone. To start or resume a paused timer in the same direction, use Select or tap. In the Garmin simulator's device profiles, the Menu action is a hold on **Up/Menu** on fēnix 7 Pro, the **lower right button** on Venu Sq, and the **upper right button** on Venu Sq 2. On touch devices that expose no Menu button (**vivoactive 6**, **Venu 4 41 mm / 45 mm**, **Venu X1**), a **long press on the screen** opens Settings.
 
@@ -47,13 +49,16 @@ A red slash means that alert is switched off in the app. The speaker appears onl
 | Menu label | Choices | Effect |
 | --- | --- | --- |
 | **Count Interval** | `00:01`–`59:59` | Pick minutes and seconds. The minimum is one second; values below that clamp to `00:01`. Confirm to store the target, or cancel to keep the previous value. |
-| **Count Direction** | Count Up / Count Down | After leaving Settings, Up is reset to zero and Down to the interval, both paused until you start counting. |
+| **Count Direction** | Count Up / Count Down | Changes the direction and keeps the current value. The timer stays paused until you start counting. |
 | **Count Type** | Reset / Mirrored | In repeated mode, either jump back to the starting endpoint or reverse direction at the endpoint just reached. |
-| **Count Repet** | One Time / Repeated | Stop after one endpoint or keep running. In One Time mode, Count Type has no effect. |
+| **Repetition** | One Time / Repeated | Stop after one endpoint or keep running. In One Time mode, Count Type has no effect. |
 | **Beep** | On / Off | Enables an endpoint tone. The menu shows this toggle only when `Attention has :playTone`. Both Venu Sq targets omit it. |
 | **Vibrate** | On / Off | Enables the endpoint vibration pattern on watches that support vibration. Independent of Beep. |
+| **Hold at Reset** | On / Off | At zero or the target, keeps alerting until you press a button or the maximum hold time ends. |
+| **Max Hold Time** | `00:01`–`59:59` | The longest a hold can last. |
+| **Power Saver** | On / Off | Redraws the screen every five seconds instead of every second. |
 
-Beep and Vibrate default to **On**. For a silent timer on a tone-capable watch, turn both off. On a Venu Sq or Venu Sq 2, turning Vibrate off silences the endpoint alert.
+Beep and Vibrate default to **On**. Hold at Reset and Power Saver default to **Off**, with a maximum hold of 10 seconds. For a silent timer on a tone-capable watch, turn both off. On a Venu Sq or Venu Sq 2, turning Vibrate off silences the endpoint alert.
 
 ## Timer behavior
 
@@ -74,10 +79,22 @@ Here is the **displayed counter in seconds** for three timers that all start cou
 
 **Bold** marks an endpoint event. At the upper endpoint the app requests `TONE_TIME_ALERT` and two 200 ms vibration pulses separated by 400 ms. At zero it requests `TONE_INTERVAL_ALERT` and one 500 ms pulse. Each output is gated by its own preference and device capability.
 
+### Hold at reset
+
+With **Hold at Reset** on, the counter stays at the endpoint, the status reads **Hold**, and the alert repeats every two seconds. The hold ends on any button, tap or swipe, or after **Max Hold Time**. That press only ends the hold. Repeated timers then carry on by themselves; One Time timers stay paused at the endpoint.
+
+### Reset counter
+
+The flag and number at the bottom of the round layout, or at the end of the icon row on rectangular watches, show how many times the counter has reached zero or the target. Mirrored mode counts both ends. The number starts at zero on every launch and when the Count Interval changes.
+
+### Power saver
+
+With **Power Saver** on, the timer still advances every second and alerts fire on time. Only drawing is reduced: a running counter is drawn at multiples of five seconds and at every endpoint, and a paused screen refreshes its clock every five seconds. Button presses always redraw at once.
+
 ### Starting values and edge cases
 
-- On launch, the delegate initializes the counter to the saved interval **in either direction**. A freshly launched Count Up session therefore starts at its upper endpoint. Its first running tick performs the selected endpoint action. To count up from zero in a one-time session, finish a countdown, press Up or swipe up to switch direction, then press Select (or tap) to start.
-- After a one-time timer finishes, Select resumes from that same endpoint. To travel back through the interval, press Up/Down (or swipe) to switch direction, then Select to start; reopening the app reloads the saved interval.
+- The app launches paused at the start of the saved direction: zero for Count Up, the interval for Count Down.
+- After a one-time timer finishes, Select restarts it from the start of its direction.
 - Opening Settings pauses the timer without changing its value. Leaving Settings keeps the current value unless you changed the Count Interval, in which case the counter reloads to the new starting value. Changing Count Direction keeps the value. It always stays paused until you start it.
 - The interval minimum is one second. Selecting `00:00` in the picker stores one second instead of zero, so repeated mode never collapses both endpoints to zero.
 
@@ -124,8 +141,7 @@ sequenceDiagram
         Ctrl->>OS: Request redraw
         OS->>UI: onUpdate
     end
-    opt User confirms exit while paused
-        Ctrl->>Pref: saveSettings
+    opt Back while paused, or confirmed while counting
         Ctrl->>OS: System.exit
         OS->>App: onStop
     end
@@ -137,11 +153,10 @@ The app advances an integer once per timer callback. It does not record a start 
 
 | Data | Where it lives | When it is saved or restored |
 | --- | --- | --- |
-| Interval, direction, repetition, count type | Application properties during use, plus an application storage snapshot | **Confirm Exit → Yes** copies the four properties to storage. `onStart()` loads that snapshot back into properties. Mirrored counting updates the direction as it runs, so the saved direction may differ from the initial choice. |
-| Beep and Vibrate | Application properties `beepEnabled` and `vibrateEnabled` | Written when toggled. These values are independent of the four-field exit snapshot. |
-| Counter value and running/paused flag | Delegate memory | A new session starts paused with the configured interval as its counter. |
+| All settings | Application storage, with defaults in application properties | Saved the moment they change, including direction changes made with Up/Down. `onStart()` reads them into memory. Mirrored mode's automatic reversals are not saved, so the next launch uses the direction you chose. |
+| Counter value, reset counter and running/paused flag | Delegate memory | A new session starts paused, with the reset counter at zero. |
 
-The [property resource](resources/properties/properties.xml) declares 30 seconds, Count Up, Repeated, and Reset. The startup path also reads storage on a fresh install. When values are absent, [Settings](source/Settings.mc) has getter fallbacks of 60 seconds, Count Down, One Time, and Reset. To reproduce a particular session, select the four settings explicitly and confirm exit before relaunching.
+The [property resource](resources/properties/properties.xml) declares the defaults for a fresh install: 30 seconds, Count Up, Repeated, and Reset.
 
 ### Source map
 
@@ -151,7 +166,7 @@ The [property resource](resources/properties/properties.xml) declares 30 seconds
 | [CountUpDownApp.mc](source/CountUpDownApp.mc) | Lifecycle hooks, initial view/delegate construction, and accessors shared by the screens. |
 | [CountUpDownDelegate.mc](source/CountUpDownDelegate.mc) | One-second timer, input mapping, state transitions, endpoint alerts, settings menu construction, and exit flow. |
 | [CountUpDownView.mc](source/CountUpDownView.mc) | Drawable lookup, clock and counter formatting, device-shape layout, and bitmap rendering. |
-| [Settings.mc](source/Settings.mc) | Typed property keys in the resource file are read and written here. Also manages the exit snapshot. |
+| [Settings.mc](source/Settings.mc) | Reads settings at launch and saves each change to storage. |
 | [SettingsMenuDelegate.mc](source/SettingsMenu/SettingsMenuDelegate.mc) | Dispatches menu selections, writes toggles, and restarts the timer with the final settings when the menu closes. |
 | [TimePicker.mc](source/SettingsMenu/TimePicker.mc) | Two numeric picker columns, a separator, and accept/cancel handling. Converts the selection to seconds. |
 | [ConfirmationDialogDelegate.mc](source/ConfirmationDialog/ConfirmationDialogDelegate.mc) | Forwards the exit dialog response to the timer delegate. |
@@ -231,17 +246,21 @@ Add `-r` to `monkeyc` for a release build. In debug builds, `Utils.log(message)`
 
 ### Manual checks
 
-The repository has no automated timer test suite. Set the interval to three seconds and press Back from Settings to start each run.
+The repository has no automated timer test suite. Set the interval to three seconds, press Back from Settings, then Select or tap to start each run.
 
 | Check | Action | Expected result |
 | --- | --- | --- |
 | Pause and resume | Start a countdown, pause at two, wait, then resume | The counter holds at two while the clock advances; the next running tick shows one. |
-| Restart from Settings | Try both directions with a three-second interval. Wait in the picker before returning to Settings and pressing Back. | Counting starts on menu exit. Down shows three then two; Up shows zero then one. |
+| Restart from Settings | Try both directions with a three-second interval. Wait in the picker before returning to Settings and pressing Back. | The timer stays paused until Select or a tap. Down shows three then two; Up shows zero then one. |
 | Endpoints and modes | Try each row of the three-second chart above | The displayed values and endpoint alerts follow that row. |
 | Direction change | During a longer countdown, switch to Up | The next tick increments the existing counter. |
 | Independent alerts | On a tone-capable watch, try Beep only, Vibrate only, both, and neither | Each enabled output fires at the endpoint. Use a physical watch to check audible and tactile behavior. |
 | Device-specific UI | Compare Settings and the main screen on Venu Sq 2 and fēnix 7 Pro | Venu Sq 2 omits Beep and places icons below the status text. fēnix 7 Pro offers Beep and uses the round layout. |
-| Persistence and exit | Pause, decline exit, then confirm exit and relaunch | Declining keeps the session. After confirmed exit the chosen configuration returns and the counter starts paused at the interval. |
+| Exit | Press Back while counting and answer No, then Yes. Relaunch and press Back while paused | No keeps the timer counting. While paused the app closes without asking. |
+| Persistence | Change every setting, leave the app without the exit dialog, and relaunch | Every setting is kept, and the counter starts paused at the start of its direction. |
+| Hold at reset | Turn it on with a five-second maximum. Let one hold time out and end the next with Back, Up, or a tap | The alert repeats until then. Any press only ends the hold; Back does not exit. |
+| Reset counter | Run three intervals, then change the Count Interval | The number rises to three, then returns to zero. |
+| Power saver | Turn it on and count down from 32 | The screen shows 30, 25, 20 and so on, and the alert at zero is on time. |
 
 ### References
 

@@ -4,6 +4,7 @@ import Toybox.Timer;
 import Toybox.Graphics;
 using Toybox.Application.Properties;
 using Toybox.Attention;
+using Toybox.System;
 // using Toybox.Application.Storage;
 
 var isCountingUp;
@@ -11,13 +12,20 @@ var isMirrored;
 var isRepeated;
 
 class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
-    private static var timerValue = 0;
+    private const HOLD_ALERT_PERIOD = 2;   // seconds between alerts during a hold
+    private const POWER_SAVER_PERIOD = 5;  // seconds between redraws in power saver
+
+    private var timerValue = 0;
     private var isCounting = false;
     private var pendingReset = false;
+    private var isHolding = false;     // alerting at an endpoint until a button press
+    private var holdElapsed = 0;       // seconds spent in the current hold
+    private var resetCount = 0;        // endpoints reached since launch or an interval change
+    private var redrawNow = true;      // power saver: draw this tick regardless of the schedule
+    private var ticksSinceRedraw = 0;
     private var settingsIntervalAtOpen = 0;
     private var oneSecTimer;
     private var appView = getView();
-    static var isCountingUpOld = true;
     private var _dialogHeaderString as String;
 
     var vibrateData1 = [
@@ -35,48 +43,41 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         isCountingUp = Settings.getCountingUp();
         isMirrored = Settings.getMirrored();
         isRepeated = Settings.getRepeated();
-        isCountingUpOld = isCountingUp;
-        timerValue = Settings.getInterval();
+        timerValue = isCountingUp ? 0 : Settings.getInterval();
         Utils.log("Initial Settings: isCountingUp = " + isCountingUp + ", isMirrored = " + isMirrored + ", isRepeated = " + isRepeated);
         Utils.log("Initial timerValue = " + timerValue);
         oneSecTimer = new Timer.Timer();
         oneSecTimer.start(method(:oneSecondCyclicFunction), 1000, true);
-        appView.setCountingParameters(isCountingUp, isMirrored, isRepeated);
         BehaviorDelegate.initialize();
         _dialogHeaderString = WatchUi.loadResource($.Rez.Strings.DialogHeader) as String;
     }
 
     function onSelect() as Boolean {
         Utils.log("onSelect()");
+        if (acknowledgeHold()) {
+            return true;
+        }
         if(isCounting == false) {
             // If the counter is parked at its endpoint (0 while counting down, or
             // the target while counting up), restart from the configured starting
             // value instead of resuming at the endpoint. Resuming at the endpoint
             // would just re-trigger the endpoint on the next tick and stay paused.
             var interval = Settings.getInterval();
-            var restarted = false;
             if (!isCountingUp && timerValue <= 0) {
                 timerValue = interval; // restart the countdown from the target
-                restarted = true;
             } else if (isCountingUp && timerValue >= interval) {
                 timerValue = 0;        // restart the count-up from zero
-                restarted = true;
             }
             startCounting();
             pendingReset = false;
-            if (isCountingUp) {
-                appView.updateCurrentDirectionDescription(CountDirectionType.CountUp);
-            } else {
-                appView.updateCurrentDirectionDescription(CountDirectionType.CountDown);
-            }
-            if (restarted) {
-                refreshTimerView(interval);
-            }
+            showDirection();
         }
         else {
             stopCounting();
             appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
         }
+        refreshTimerView();
+        requestRedraw();
         return true;
     }
 
@@ -90,163 +91,176 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         isCounting = false;
     }
 
-    //! Keep the counter paused and just reflect a new direction; the value stays put.
-    private function refreshPausedDirection() as Void {
-        var interval = Settings.getInterval();
-        pendingReset = false;
-        isCountingUpOld = isCountingUp;
-        appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
-        refreshTimerView(interval);
+    private function showDirection() as Void {
+        appView.updateCurrentDirectionDescription(isCountingUp ? CountDirectionType.CountUp : CountDirectionType.CountDown);
     }
 
-    private function alertAtEndpoint(tone, vibrationProfile) as Void {
+    private function alertAtEndpoint() as Void {
         if (Settings.getBeepEnabled() && (Attention has :playTone)) {
-            Attention.playTone(tone);
+            Attention.playTone(isCountingUp ? Attention.TONE_TIME_ALERT : Attention.TONE_INTERVAL_ALERT);
         }
         if (Settings.getVibrateEnabled() && (Attention has :vibrate)) {
-            Attention.vibrate(vibrationProfile);
+            Attention.vibrate(isCountingUp ? vibrateData1 : vibrateData2);
         }
     }
 
-    private function handleUpcount() as Void {
-        var targetTimerValue = Settings.getInterval();
+    //! Move the counter by one second and handle the endpoint when it gets there.
+    private function advanceCounter() as Void {
+        var interval = Settings.getInterval();
         if (pendingReset) {
-            // Reset mode: the upper endpoint was shown for one tick; now reload zero.
-            timerValue = 0;
-            pendingReset = false;
+            // Reset mode: the endpoint was shown; now reload the starting value.
+            reloadStart();
+            redrawNow = true;
             return;
         }
-        if(timerValue < targetTimerValue) {
-            timerValue += 1;
+        timerValue += isCountingUp ? 1 : -1;
+        if (timerValue > interval) {
+            timerValue = interval;
+        } else if (timerValue < 0) {
+            timerValue = 0;
         }
-        if (timerValue >= targetTimerValue) {
-            timerValue = targetTimerValue;
-            alertAtEndpoint(Attention.TONE_TIME_ALERT, vibrateData1);
-            if (isRepeated == true) {
-                // Reset or Mirror counting based on mode
-                Utils.logWithNewline("Repeat counting, ", false);
-                if(isMirrored == true) {
-                    // Mirror mode: reverse direction
-                    Utils.log("by reversing the counting direction ... ");
-                    isCountingUp = false;
-                    Settings.setCountingUp(isCountingUp);
-                    Utils.log("isCountingUp = " + isCountingUp);
-                } else {
-                    // Reset mode: show the endpoint for one tick, then reload zero.
-                    Utils.log("by reseting to zero on the next tick ... ");
-                    if (targetTimerValue > 0) {
-                        pendingReset = true;
-                    }
-                }
-            }
-            else
-            {
-                // One-time counting, stop at target value
-                Utils.log("One-time counting, stopping at target value ... ");
-                appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
-                stopCounting();
-            }
+        if (timerValue == (isCountingUp ? interval : 0)) {
+            reachEndpoint();
         }
     }
 
-    private function handleDowncount() as Void {
-        if (pendingReset) {
-            // Reset mode: zero was shown for one tick; now reload the target.
-            timerValue = Settings.getInterval();
-            pendingReset = false;
+    private function reloadStart() as Void {
+        timerValue = isCountingUp ? 0 : Settings.getInterval();
+        pendingReset = false;
+    }
+
+    private function reachEndpoint() as Void {
+        resetCount += 1;
+        redrawNow = true;
+        alertAtEndpoint();
+        if (!isRepeated) {
+            // One-time counting ends here, also while the alert is being held.
+            stopCounting();
+        }
+        if (Settings.getHoldAtReset()) {
+            isHolding = true;
+            holdElapsed = 0;
+            appView.updateCurrentDirectionDescription(CountDirectionType.Holding);
+        } else {
+            leaveEndpoint();
+        }
+    }
+
+    //! Decide what follows the endpoint, right away or once the hold is over.
+    private function leaveEndpoint() as Void {
+        if (!isRepeated) {
+            appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
             return;
         }
-        if(timerValue > 0) {
-            timerValue -= 1;
+        if (isMirrored) {
+            // The reversal is not saved: the next launch uses the direction the user chose.
+            isCountingUp = !isCountingUp;
+        } else {
+            pendingReset = true; // the endpoint stays visible until the next tick
         }
-        if (timerValue <= 0) {
-            timerValue = 0;
-            alertAtEndpoint(Attention.TONE_INTERVAL_ALERT, vibrateData2);
-            if (isRepeated == true) {
-                    // Reset or Mirror counting based on mode
-                    Utils.logWithNewline("Repeat counting, ", false);
-                    if(isMirrored == true) {
-                        // Mirror mode: reverse direction
-                        Utils.log("by reversing the counting direction ... ");
-                        isCountingUp = true;
-                        Settings.setCountingUp(isCountingUp);
-                        Utils.log("isCountingUp = " + isCountingUp);
-                    } else {
-                        // Reset mode: show zero for one tick, then reload the target.
-                        Utils.log("by reseting to the initial counter value on the next tick ... ");
-                        if (Settings.getInterval() > 0) {
-                            pendingReset = true;
-                        }
-                    }
-            }
-            else {
-                // One-time counting, stop at zero
-                Utils.log("One-time counting, stopping at zero ... ");
-                appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
-                stopCounting();
-            }
+        showDirection();
+    }
+
+    //! One second of holding: alert again, or give up after the maximum hold time.
+    private function continueHold() as Void {
+        holdElapsed += 1;
+        if (holdElapsed >= Settings.getHoldMaxSeconds()) {
+            isHolding = false;
+            redrawNow = true;
+            leaveEndpoint();
+        } else if (holdElapsed % HOLD_ALERT_PERIOD == 0) {
+            alertAtEndpoint();
         }
+    }
+
+    //! Any button or touch ends a hold and does nothing else.
+    //! @return true if there was a hold to end
+    private function acknowledgeHold() as Boolean {
+        if (!isHolding) {
+            return false;
+        }
+        Utils.log("Hold acknowledged");
+        isHolding = false;
+        leaveEndpoint();
+        if (pendingReset) {
+            reloadStart();
+        }
+        if (isCounting) {
+            // Give the first value after the hold a full second.
+            startTicking();
+        }
+        refreshTimerView();
+        requestRedraw();
+        return true;
+    }
+
+    private function startTicking() as Void {
+        oneSecTimer.stop();
+        oneSecTimer.start(method(:oneSecondCyclicFunction), 1000, true);
     }
 
     function oneSecondCyclicFunction() as Void {
-        // Utils.log("10: One Second Timer Callback called");
-        
-        if(isCounting == true) {
-            if (isCountingUp == true) {
-                handleUpcount();
-            } else {
-                handleDowncount();
-            }
+        if (isHolding) {
+            continueHold();
+        }
+        // When a hold has just timed out, counting resumes on this same tick.
+        if (isCounting && !isHolding) {
+            advanceCounter();
         }
 
-        if (isCountingUp != isCountingUpOld) {
-            // Direction changed, update description
-            if (isCountingUp) {
-                Utils.log("Direction changed to Counting Up");
-                appView.updateCurrentDirectionDescription(CountDirectionType.CountUp);
-            } else {
-                Utils.log("Direction changed to Counting Down");
-                appView.updateCurrentDirectionDescription(CountDirectionType.CountDown);
-            }
-            isCountingUpOld = isCountingUp;
+        ticksSinceRedraw += 1;
+        refreshTimerView();
+        if (isRedrawDue()) {
+            requestRedraw();
         }
-        Utils.log("Timer Value: " + timerValue);
-        refreshTimerView(Settings.getInterval());
     }
 
-    private function refreshTimerView(interval) as Void {
+    //! Power saver draws multiples of five seconds, plus every endpoint and reload.
+    private function isRedrawDue() as Boolean {
+        if (!Settings.getPowerSaver() || redrawNow || ticksSinceRedraw >= POWER_SAVER_PERIOD) {
+            return true;
+        }
+        var seconds = (isCounting && !isHolding) ? timerValue : System.getClockTime().sec;
+        return seconds % POWER_SAVER_PERIOD == 0;
+    }
+
+    private function requestRedraw() as Void {
+        redrawNow = false;
+        ticksSinceRedraw = 0;
+        WatchUi.requestUpdate();
+    }
+
+    private function refreshTimerView() as Void {
+        var interval = Settings.getInterval();
         appView.updataCountFromToElement(isCountingUp ? 0 : interval, isCountingUp ? interval : 0);
         appView.setCountingParameters(isCountingUp, isMirrored, isRepeated);
         appView.updateTimerValue(timerValue);
-        WatchUi.requestUpdate();
+        appView.updateResetCount(resetCount);
+    }
+
+    //! Change direction. The value stays put, and a paused counter stays paused.
+    private function changeDirection(up as Boolean) as Void {
+        if (acknowledgeHold() || isCountingUp == up) {
+            return;
+        }
+        isCountingUp = up;
+        Settings.setCountingUp(up);
+        pendingReset = false;
+        if (isCounting) {
+            showDirection();
+        }
+        refreshTimerView();
+        requestRedraw();
     }
 
     function onIncrease() {
         Utils.log("onIncrease()");
-        if (isCountingUp == false) {
-            isCountingUp = true;
-            Settings.setCountingUp(isCountingUp);
-            pendingReset = false;
-            if (isCounting == false) {
-                // Up/Down only change direction; they never start counting.
-                refreshPausedDirection();
-            }
-            // While counting, the direction changes and counting continues; the
-            // one-second callback reports the new direction.
-        }
+        changeDirection(true);
     }
 
     function onDecrease() {
         Utils.log("onDecrease()");
-        if (isCountingUp == true) {
-            isCountingUp = false;
-            Settings.setCountingUp(isCountingUp);
-            pendingReset = false;
-            if (isCounting == false) {
-                // Up/Down only change direction; they never start counting.
-                refreshPausedDirection();
-            }
-        }
+        changeDirection(false);
     }
 
     function onExit() {
@@ -278,7 +292,13 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
             Utils.log("KEY_ESC pressed");
             return handleBack();
         }
-        return false;
+        // Any other button still ends a hold.
+        return acknowledgeHold();
+    }
+
+    //! Back button, or a swipe right on touch watches.
+    function onBack() as Boolean {
+        return handleBack();
     }
 
     function onSwipe(evt) {
@@ -297,7 +317,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
 
-        return false;
+        return acknowledgeHold();
     }
 
     function onTap(evt) {
@@ -305,14 +325,16 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    function handleBack() {
+    function handleBack() as Boolean {
         Utils.log("handleBack(), isCounting = " + isCounting);
-        if (isCounting == false) {
-            confirmExit();
+        if (acknowledgeHold()) {
             return true;
         }
-
-        // Default behavior when not paused
+        if (isCounting) {
+            confirmExit(); // counting continues behind the dialog
+        } else {
+            onExitCust();
+        }
         return true;
     }
 
@@ -325,11 +347,11 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
     function onConfirmed(confirmed) {
         Utils.log("onConfirmed(): confirmed = " + confirmed);
         if (confirmed == WatchUi.CONFIRM_YES) {
-            Settings.saveSettings();
             onExitCust();
         } else {
-            // user cancelled
             Utils.log("User chose not to exit");
+            // An endpoint may have been reached behind the dialog.
+            acknowledgeHold();
         }
     }
 
@@ -355,7 +377,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         menu.addItem(new WatchUi.ToggleMenuItem("Count Direction",
                                                 {:enabled=>"Count Up", :disabled=>"Count Down"},
                                                 "direction_toggle",
-                                                Settings.getCountingUp(),
+                                                isCountingUp,
                                                 {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
 
         menu.addItem(new WatchUi.ToggleMenuItem("Count Type",
@@ -364,7 +386,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
                                                 Settings.getMirrored(),
                                                 {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
 
-        menu.addItem(new WatchUi.ToggleMenuItem("Count Repet",
+        menu.addItem(new WatchUi.ToggleMenuItem("Repetition",
                                                 {:enabled=>"Repeated",
                                                 :disabled=>"One Time"},
                                                 "repeat_toggle",
@@ -383,23 +405,47 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
                                                 "vibrate_toggle", Settings.getVibrateEnabled(),
                                                 {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
 
+        menu.addItem(new WatchUi.ToggleMenuItem("Hold at Reset",
+                                                {:enabled=>"On", :disabled=>"Off"},
+                                                "hold_toggle", Settings.getHoldAtReset(),
+                                                {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
+
+        menu.addItem(new WatchUi.MenuItem("Max Hold Time",
+                                          Utils.formatTime(Settings.getHoldMaxSeconds()),
+                                          "hold_max",
+                                          {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
+
+        menu.addItem(new WatchUi.ToggleMenuItem("Power Saver",
+                                                {:enabled=>"On", :disabled=>"Off"},
+                                                "power_saver_toggle", Settings.getPowerSaver(),
+                                                {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
+
         WatchUi.pushView(menu, new $.SettingsMenuDelegate(), WatchUi.SLIDE_UP);
     }
 
     function onMenu() as Boolean {
-        openSettingsMenu();
+        if (!acknowledgeHold()) {
+            openSettingsMenu();
+        }
         return true;
     }
 
     //! Touch devices without a physical Menu button (venu441mm, venu445mm, venux1,
     //! vivoactive6) open Settings with a long press on the screen.
     function onHold(evt) {
-        openSettingsMenu();
+        if (!acknowledgeHold()) {
+            openSettingsMenu();
+        }
         return true;
     }
 
+    //! Called when the user flips Count Direction in Settings.
+    function chooseDirection(up as Boolean) as Void {
+        isCountingUp = up;
+        Settings.setCountingUp(up);
+    }
+
     function restartFromSettings() as Void {
-        isCountingUp = Settings.getCountingUp();
         isMirrored = Settings.getMirrored();
         isRepeated = Settings.getRepeated();
         var interval = Settings.getInterval();
@@ -407,13 +453,14 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         // current value (same as Up/Down outside Settings).
         if (interval != settingsIntervalAtOpen) {
             timerValue = isCountingUp ? 0 : interval;
+            resetCount = 0;
         }
         pendingReset = false;
-        isCountingUpOld = isCountingUp;
         appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
         stopCounting();
-        refreshTimerView(interval);
-        oneSecTimer.start(method(:oneSecondCyclicFunction), 1000, true);
+        refreshTimerView();
+        requestRedraw();
+        startTicking();
     }
 }
 

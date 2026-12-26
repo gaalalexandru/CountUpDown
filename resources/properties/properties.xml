@@ -8,6 +8,9 @@
         <property id="countRepetitionMode" type="boolean">true</property>
         <property id="beepEnabled" type="boolean">true</property>
         <property id="vibrateEnabled" type="boolean">true</property>
+        <property id="holdAtReset" type="boolean">false</property>
+        <property id="holdMaxSeconds" type="number">10</property>
+        <property id="powerSaver" type="boolean">false</property>
     </properties>
 
     <!-- <settings>

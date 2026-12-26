@@ -1,4 +1,3 @@
-import Toybox.Application.Storage;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -11,8 +10,10 @@ const TWO_DECIMAL_FORMAT = "%02d";
 class TimePicker extends WatchUi.Picker {
 
     //! Constructor
-    public function initialize() {
-        var title = new WatchUi.Text({:text=>$.Rez.Strings.timePickerTitle,
+    //! @param titleId String resource for the title
+    //! @param seconds Time selected when the picker opens
+    public function initialize(titleId as ResourceId, seconds as Number) {
+        var title = new WatchUi.Text({:text=>titleId,
                                       :locX=>WatchUi.LAYOUT_HALIGN_CENTER,
                                       :locY=>WatchUi.LAYOUT_VALIGN_BOTTOM,
                                       :color=>Graphics.COLOR_GREEN,
@@ -33,20 +34,9 @@ class TimePicker extends WatchUi.Picker {
                                                       :color=>Graphics.COLOR_GREEN,
                                                       :font=>Graphics.FONT_MEDIUM});
 
-        var time = getStoredTimerValue();
-
         var defaults = new Array<Number>[factories.size()];
-        
-        if (time != null) {
-            var min = time[0];
-            if (min != null) {
-                defaults[0] = (factories[0] as NumberFactory).getIndex(min);
-            }
-            var sec = time[1];
-            if (sec != null) {
-                defaults[2] = (factories[2] as NumberFactory).getIndex(sec);
-            }
-        }
+        defaults[0] = (factories[0] as NumberFactory).getIndex(seconds / 60);
+        defaults[2] = (factories[2] as NumberFactory).getIndex(seconds % 60);
         Picker.initialize({:title=>title, :pattern=>factories, :defaults=>defaults});
     }
 
@@ -66,27 +56,17 @@ class TimePicker extends WatchUi.Picker {
         // dc.drawBitmap(bitmapX, bitmapY, settingsIcon);
         // dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
     }
-
-    //! Get the stored time in an array
-    //! @param factoryCount Number of factories used to make the time
-    //! @return Array with the stored time values or null if no stored time
-    private function getStoredTimerValue() as Array<Number>? {
-        var storedValue = Settings.getInterval();
-        if (storedValue instanceof Number) {
-            var defaults =  new Array<Number>[2];
-            defaults[0] = ((storedValue / 60) as Number); // Minutes
-            defaults[1] = ((storedValue % 60) as Number); // Seconds 
-        return defaults;
-        }
-        return null;
-    }
 }
 
 //! Responds to a time picker selection or cancellation
 class TimePickerDelegate extends WatchUi.PickerDelegate {
 
+    private var _onPicked as Method;
+
     //! Constructor
-    public function initialize() {
+    //! @param onPicked Called with the chosen time in seconds
+    public function initialize(onPicked as Method) {
+        _onPicked = onPicked;
         PickerDelegate.initialize();
     }
 
@@ -105,12 +85,7 @@ class TimePickerDelegate extends WatchUi.PickerDelegate {
         var sec = values[2] as Number;
         Utils.log("TimePickerDelegate.onAccept: min=" + min + " sec=" + sec);
         
-        // var time = min + (WatchUi.loadResource($.Rez.Strings.timeSeparator) as String) + sec.format($.TWO_DECIMAL_FORMAT);
-        var time = (min * 60) + sec;
-        if (time < 1) {
-            time = 1; // minimum interval is one second
-        }
-        Settings.setInterval(time);
+        _onPicked.invoke((min * 60) + sec);
 
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         return true;

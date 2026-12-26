@@ -7,7 +7,8 @@ class CountDirectionType {
     enum {
         CountUp,
         CountDown,
-        Paused
+        Paused,
+        Holding
     }
 }
 
