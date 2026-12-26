@@ -164,7 +164,7 @@ The [property resource](resources/properties/properties.xml) declares 30 seconds
 
 The launcher icon is shipped at each watch's native size. Sizes other than the 40×40 default live in a device-specific or common resource folder, so the compiler never rescales the icon. AMOLED models also get larger on-screen icons (direction arrows, repeat, count-type, speaker, and vibration) in that folder's `drawables/icons`, so they stay proportional to the higher-resolution display instead of looking undersized.
 
-Watches that can use the same icons share one common folder, assigned per product in [monkey.jungle](monkey.jungle): `resources-common-416x416` serves the fēnix 8 43 mm and the fēnix 9 / 9 Pro 43 mm, and `resources-common-454x454` serves the fēnix 8 47 mm/51 mm and the fēnix 9 / 9 Pro 47 mm and 51 mm. The `devices.txt` file in each lists the watches and their relevant properties. To add a watch to a common folder, add its line to `monkey.jungle` and its entry to `devices.txt`; do not copy the folder.
+Watches that can use the same icons share one common folder, assigned per product in [monkey.jungle](monkey.jungle): `resources-common-416x416` serves the fēnix 8 43 mm and the fēnix 9 / 9 Pro 43 mm, and `resources-common-454x454` serves the fēnix 8 47 mm/51 mm and the fēnix 9 / 9 Pro 47 mm and 51 mm. The `devices.txt` file in each, and in the default `resources` folder, lists the watches and their relevant properties. To add a watch to a common folder, add its line to `monkey.jungle` and its entry to `devices.txt`; do not copy the folder.
 
 #### Everyday / lifestyle
 

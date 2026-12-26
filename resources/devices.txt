@@ -1,0 +1,26 @@
+Default resources
+Every watch in manifest.xml uses the layout, strings and properties in this folder.
+The watches below also use its icons: launcher 40x40; on-screen 16x16, 20x20 and 80x20.
+Other watches replace some or all icons from their own or a resources-common-* folder.
+
+Device                  Product ID          Screen  Resolution  Type       Buttons  Touch  Sound  Vibration
+Enduro 3                enduro3             1.4 in  280x280     round MIP  4        yes    yes    yes
+fēnix 7                 fenix7              1.3 in  260x260     round MIP  4        yes    yes    yes
+fēnix 7 Pro             fenix7pro           1.3 in  260x260     round MIP  4        yes    yes    yes
+fēnix 7 Pro (no Wi-Fi)  fenix7pronowifi     1.3 in  260x260     round MIP  4        yes    yes    yes
+fēnix 7S                fenix7s             1.2 in  240x240     round MIP  4        yes    yes    yes
+fēnix 7X                fenix7x             1.4 in  280x280     round MIP  4        yes    yes    yes
+fēnix 8 Solar 47mm      fenix8solar47mm     1.3 in  260x260     round MIP  4        yes    yes    yes
+fēnix 8 Solar 51mm      fenix8solar51mm     1.4 in  280x280     round MIP  4        yes    yes    yes
+fēnix 9 Pro Solar 47mm  fenix9prosolar47mm  1.3 in  260x260     round MIP  4        yes    yes    yes
+fēnix 9 Pro Solar 51mm  fenix9prosolar51mm  1.4 in  280x280     round MIP  4        yes    yes    yes
+Forerunner 255          fr255               1.3 in  260x260     round MIP  4        no     yes    yes
+Forerunner 255 Music    fr255m              1.3 in  260x260     round MIP  4        no     yes    yes
+Forerunner 255S         fr255s              1.1 in  218x218     round MIP  4        no     yes    yes
+Forerunner 255S Music   fr255sm             1.1 in  218x218     round MIP  4        no     yes    yes
+Forerunner 955          fr955               1.3 in  260x260     round MIP  4        yes    yes    yes
+
+Buttons: those an app can use, from the SDK device profile: Start/Enter, Up, Down, Back.
+  Holding Up opens the menu. The Light button is not available to apps and is not counted.
+Sound: the app can play tones (Attention.playTone). Vibration: Attention.vibrate.
+Sources: Connect IQ SDK 9.3.0 device profiles; screen size in inches from published specs.
