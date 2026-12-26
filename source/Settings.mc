@@ -1,3 +1,4 @@
+import Toybox.Lang;
 using Toybox.Application.Storage;
 using Toybox.Application.Properties;
 
@@ -8,7 +9,7 @@ using Toybox.Application.Properties;
 //! them. A preference the user never changed falls back to its default in
 //! resources/properties/properties.xml.
 class Settings {
-    private static var cache = {};
+    private static var cache as Dictionary = {};
 
     //! Read every preference once at launch.
     static function loadSettings() {
