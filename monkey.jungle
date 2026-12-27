@@ -1,1 +1,15 @@
 project.manifest = manifest.xml
+
+# Icon sets shared by several watches. Each folder's devices.txt lists the watches it serves.
+# A watch that is not listed here uses resources/ plus its own resources-<product id>/ folder, if any.
+
+# Round AMOLED, 416x416
+fenix843mm.resourcePath = $(fenix843mm.resourcePath);resources-common-416x416
+fenix943mm.resourcePath = $(fenix943mm.resourcePath);resources-common-416x416
+fenix9pro43mm.resourcePath = $(fenix9pro43mm.resourcePath);resources-common-416x416
+
+# Round AMOLED, 454x454 and 466x466
+fenix847mm.resourcePath = $(fenix847mm.resourcePath);resources-common-454x454
+fenix947mm.resourcePath = $(fenix947mm.resourcePath);resources-common-454x454
+fenix9pro47mm.resourcePath = $(fenix9pro47mm.resourcePath);resources-common-454x454
+fenix9pro51mm.resourcePath = $(fenix9pro51mm.resourcePath);resources-common-454x454
