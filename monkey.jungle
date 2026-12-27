@@ -1,3 +1,6 @@
+# By default every subfolder is compiled, which would include the data field in datafield/.
+base.sourcePath = source
+
 project.manifest = manifest.xml
 
 # Icon sets shared by several watches. Each folder's devices.txt lists the watches it serves.

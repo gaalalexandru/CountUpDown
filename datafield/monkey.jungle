@@ -1,0 +1,4 @@
+project.manifest = manifest.xml
+
+# The launcher icon is shared with the watch app, so it is not copied here.
+base.resourcePath = resources;../resources/drawables
