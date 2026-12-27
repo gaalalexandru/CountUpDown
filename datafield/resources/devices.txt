@@ -1,7 +1,7 @@
 These resources are text and settings only. They are the same for every watch,
 so there is one common folder and nothing per device.
 
-Used by: every product in ../manifest.xml (34 watches).
+Used by: every product in ../manifest.xml (41 watches).
 Relevant properties:
 - Screen size, resolution, shape and type: any. The field measures the space it
   is given and draws text only, in the colours of the activity screen.
