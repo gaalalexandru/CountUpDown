@@ -29,13 +29,21 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
     private var _dialogHeaderString as String;
 
     var vibrateData1 = [
-            new Attention.VibeProfile(75, 200),
-            new Attention.VibeProfile(00, 400),
-            new Attention.VibeProfile(75, 200)
+            new Attention.VibeProfile(100, 200),
+            new Attention.VibeProfile(0, 350),
+            new Attention.VibeProfile(100, 200),
+            new Attention.VibeProfile(0, 350),
+            new Attention.VibeProfile(100, 200)
             ];
 
     var vibrateData2 = [
-            new Attention.VibeProfile(75, 500)
+            new Attention.VibeProfile(100, 150),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 150),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 150),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 150),
             ];
 
     function initialize()  {
@@ -97,8 +105,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
 
     private function alertAtEndpoint() as Void {
         if (Settings.getBeepEnabled() && (Attention has :playTone)) {
-            // Attention.playTone(isCountingUp ? Attention.TONE_TIME_ALERT : Attention.TONE_INTERVAL_ALERT);
-            Attention.playTone(isCountingUp ? Attention.TONE_ALARM : Attention.TONE_LOUD_BEEP);
+            Attention.playTone(Attention.TONE_ALARM);
         }
         if (Settings.getVibrateEnabled() && (Attention has :vibrate)) {
             Attention.vibrate(isCountingUp ? vibrateData1 : vibrateData2);
