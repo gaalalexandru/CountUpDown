@@ -2,12 +2,12 @@ Shared resources for round AMOLED watches, 416x416
 Launcher icon 60x60; on-screen icons 26x26, 32x32 and 128x32.
 Assigned to each watch in monkey.jungle.
 
-Device            Product ID     Screen  Resolution  Type          Buttons  Touch  Sound  Vibration
-fēnix 8 43mm      fenix843mm     1.3 in  416x416     round AMOLED  4        yes    yes    yes
-fēnix 9 43mm      fenix943mm     1.3 in  416x416     round AMOLED  4        yes    yes    yes
-fēnix 9 Pro 43mm  fenix9pro43mm  1.3 in  416x416     round AMOLED  4        yes    yes    yes
+Device            Product ID     Screen   Resolution  Type          Buttons  Touch  Sound  Vibration
+fēnix 8 43mm      fenix843mm     33.0 mm  416x416     round AMOLED  4        yes    yes    yes
+fēnix 9 43mm      fenix943mm     33.0 mm  416x416     round AMOLED  4        yes    yes    yes
+fēnix 9 Pro 43mm  fenix9pro43mm  33.0 mm  416x416     round AMOLED  4        yes    yes    yes
 
 Buttons: those an app can use, from the SDK device profile: Start/Enter, Up, Down, Back.
   Holding Up opens the menu. The Light button is not available to apps and is not counted.
 Sound: the app can play tones (Attention.playTone). Vibration: Attention.vibrate.
-Sources: Connect IQ SDK 9.3.0 device profiles; screen size in inches from published specs.
+Sources: Connect IQ SDK 9.3.0 device profiles; screen diameter from published specs.
