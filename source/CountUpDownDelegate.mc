@@ -97,7 +97,8 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
 
     private function alertAtEndpoint() as Void {
         if (Settings.getBeepEnabled() && (Attention has :playTone)) {
-            Attention.playTone(isCountingUp ? Attention.TONE_TIME_ALERT : Attention.TONE_INTERVAL_ALERT);
+            // Attention.playTone(isCountingUp ? Attention.TONE_TIME_ALERT : Attention.TONE_INTERVAL_ALERT);
+            Attention.playTone(isCountingUp ? Attention.TONE_ALARM : Attention.TONE_LOUD_BEEP);
         }
         if (Settings.getVibrateEnabled() && (Attention has :vibrate)) {
             Attention.vibrate(isCountingUp ? vibrateData1 : vibrateData2);
