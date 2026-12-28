@@ -25,7 +25,8 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
     private var ticksSinceRedraw = 0;
     private var settingsIntervalAtOpen = 0;
     private var oneSecTimer;
-    private var appView = getView();
+    // private var appView = $.getView();
+    private var appView as CountUpDownView;
     private var _dialogHeaderString as String;
 
     var vibrateData1 = [
@@ -46,8 +47,9 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
             new Attention.VibeProfile(100, 150),
             ];
 
-    function initialize()  {
+    function initialize(view as CountUpDownView) {
         Utils.log("CountUpDownDelegate: initialize()");
+        appView = view;
         isCountingUp = Settings.getCountingUp();
         isMirrored = Settings.getMirrored();
         isRepeated = Settings.getRepeated();

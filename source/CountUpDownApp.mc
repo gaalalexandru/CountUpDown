@@ -35,15 +35,16 @@ class CountUpDownApp extends Application.AppBase {
     // Return the initial view of your application here
     function getInitialView() as [Views] or [Views, InputDelegates] {
         appView = new CountUpDownView();
-        appDelegate = new CountUpDownDelegate();
+        // Create the delegate and pass the view to it so that it can access the view's methods and properties
+        appDelegate = new CountUpDownDelegate(appView);
         Utils.log("CountUpDownApp: getInitialView()");
         return [ appView, appDelegate ];
     }
 
-    function getView() {
-        Utils.log("CountUpDownApp: getView()");
-        return appView;
-    }
+    // function getView() {
+    //     Utils.log("CountUpDownApp: getView()");
+    //     return appView;
+    // }
 
     function getDelegate() {
         Utils.log("CountUpDownApp: getDelegate()");
@@ -56,10 +57,10 @@ function getApp() as CountUpDownApp {
     return Application.getApp() as CountUpDownApp;
 }
 
-function getView() as CountUpDownView {
-    Utils.log("CountUpDownApp: Getting View instance");
-    return Application.getApp().getView() as CountUpDownView;
-}
+// function getView() as CountUpDownView {
+//     Utils.log("CountUpDownApp: Getting View instance");
+//     return Application.getApp().getView() as CountUpDownView;
+// }
 
 function getDelegate() as CountUpDownDelegate {
     Utils.log("CountUpDownApp: Getting Delegate instance");

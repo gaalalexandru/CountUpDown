@@ -5,7 +5,7 @@ import Toybox.Graphics;
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-    private var appDelegate = getDelegate();
+    private var appDelegate = $.getDelegate();
     private var holdMaxItem;
 
     function initialize() {
