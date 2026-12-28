@@ -383,7 +383,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         var menu = new WatchUi.Menu2({:title=>new $.DrawableMenuTitle()});
 
         menu.addItem(new WatchUi.MenuItem("Count Interval",
-                                          "(seconds)",
+                                          Utils.formatTime(settingsIntervalAtOpen),
                                           "count_interval",
                                           {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
 

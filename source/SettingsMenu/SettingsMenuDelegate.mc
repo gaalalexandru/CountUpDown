@@ -6,6 +6,7 @@ import Toybox.Graphics;
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     private var appDelegate = $.getDelegate();
+    private var intervalItem;
     private var holdMaxItem;
 
     function initialize() {
@@ -17,6 +18,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId().toString();
         if (id.equals("count_interval")) {
             Utils.log("onSelect item called => " + id + " with value: " + item.getLabel());
+            intervalItem = item;
             WatchUi.pushView(new $.TimePicker($.Rez.Strings.timePickerTitle, Settings.getInterval()),
                              new $.TimePickerDelegate(method(:onIntervalPicked)), WatchUi.SLIDE_IMMEDIATE);
         }
@@ -54,6 +56,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onIntervalPicked(seconds as Number) as Void {
         Settings.setInterval(seconds);
+        intervalItem.setSubLabel(Utils.formatTime(Settings.getInterval()));
     }
 
     function onHoldMaxPicked(seconds as Number) as Void {

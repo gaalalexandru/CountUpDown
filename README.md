@@ -48,7 +48,7 @@ A red slash means that alert is switched off in the app. The speaker appears onl
 
 | Menu label | Choices | Effect |
 | --- | --- | --- |
-| **Count Interval** | `00:01`–`59:59` | Pick minutes and seconds. The minimum is one second; values below that clamp to `00:01`. Confirm to store the target, or cancel to keep the previous value. |
+| **Count Interval** | `00:01`–`59:59` | Pick minutes and seconds. The row shows the current value. The minimum is one second; values below that clamp to `00:01`. Confirm to store the target, or cancel to keep the previous value. |
 | **Count Direction** | Count Up / Count Down | Changes the direction and keeps the current value. The timer stays paused until you start counting. |
 | **Count Type** | Reset / Mirrored | In repeated mode, either jump back to the starting endpoint or reverse direction at the endpoint just reached. |
 | **Repetition** | One Time / Repeated | Stop after one endpoint or keep running. In One Time mode, Count Type has no effect. |
