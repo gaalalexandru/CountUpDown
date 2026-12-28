@@ -12,7 +12,7 @@ class TimePicker extends WatchUi.Picker {
     //! Constructor
     //! @param titleId String resource for the title
     //! @param seconds Time selected when the picker opens
-    public function initialize(titleId as ResourceId, seconds as Number) {
+    public function initialize(titleId as ResourceId, initialSeconds as Number) {
         var title = new WatchUi.Text({:text=>titleId,
                                       :locX=>WatchUi.LAYOUT_HALIGN_CENTER,
                                       :locY=>WatchUi.LAYOUT_VALIGN_BOTTOM,
@@ -35,8 +35,8 @@ class TimePicker extends WatchUi.Picker {
                                                       :font=>Graphics.FONT_MEDIUM});
 
         var defaults = new Array<Number>[factories.size()];
-        defaults[0] = (factories[0] as NumberFactory).getIndex(seconds / 60);
-        defaults[2] = (factories[2] as NumberFactory).getIndex(seconds % 60);
+        defaults[0] = (factories[0] as NumberFactory).getIndex(initialSeconds / 60);
+        defaults[2] = (factories[2] as NumberFactory).getIndex(initialSeconds % 60);
         Picker.initialize({:title=>title, :pattern=>factories, :defaults=>defaults});
     }
 
@@ -138,7 +138,7 @@ class NumberFactory extends WatchUi.PickerFactory {
     //! @param value The number to get the index of
     //! @return The index of the number
     public function getIndex(value as Number) as Number {
-        return (value / _increment) - _start;
+        return (value - _start) / _increment;
     }
 
     //! Generate a Drawable instance for an item
