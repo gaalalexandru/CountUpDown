@@ -80,11 +80,9 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
             }
             startCounting();
             pendingReset = false;
-            showDirection();
         }
         else {
             stopCounting();
-            appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
         }
         refreshTimerView();
         requestRedraw();
@@ -101,8 +99,18 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         isCounting = false;
     }
 
-    private function showDirection() as Void {
-        appView.updateCurrentDirectionDescription(isCountingUp ? CountDirectionType.CountUp : CountDirectionType.CountDown);
+    //! Show what the counter is doing now: Hold, Paused, Count Up or Count Down.
+    private function updateStatusLabel() as Void {
+        var status;
+        if (isHolding) {
+            // Checked first: a One Time counter has already stopped while it holds.
+            status = CountDirectionType.Holding;
+        } else if (!isCounting) {
+            status = CountDirectionType.Paused;
+        } else {
+            status = isCountingUp ? CountDirectionType.CountUp : CountDirectionType.CountDown;
+        }
+        appView.updateCurrentDirectionDescription(status);
     }
 
     private function alertAtEndpoint() as Void {
@@ -150,7 +158,6 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         if (Settings.getHoldAtReset()) {
             isHolding = true;
             holdElapsed = 0;
-            appView.updateCurrentDirectionDescription(CountDirectionType.Holding);
         } else {
             leaveEndpoint();
         }
@@ -159,7 +166,6 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
     //! Decide what follows the endpoint, right away or once the hold is over.
     private function leaveEndpoint() as Void {
         if (!isRepeated) {
-            appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
             return;
         }
         if (isMirrored) {
@@ -168,7 +174,6 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         } else {
             pendingReset = true; // the endpoint stays visible until the next tick
         }
-        showDirection();
     }
 
     //! One second of holding: alert again, or give up after the maximum hold time.
@@ -246,6 +251,7 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         appView.setCountingParameters(isCountingUp, isMirrored, isRepeated);
         appView.updateTimerValue(timerValue);
         appView.updateResetCount(resetCount);
+        updateStatusLabel();
     }
 
     //! Change direction. The value stays put, and a paused counter stays paused.
@@ -256,9 +262,6 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
         isCountingUp = up;
         Settings.setCountingUp(up);
         pendingReset = false;
-        if (isCounting) {
-            showDirection();
-        }
         refreshTimerView();
         requestRedraw();
     }
@@ -466,7 +469,6 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
             resetCount = 0;
         }
         pendingReset = false;
-        appView.updateCurrentDirectionDescription(CountDirectionType.Paused);
         stopCounting();
         refreshTimerView();
         requestRedraw();
