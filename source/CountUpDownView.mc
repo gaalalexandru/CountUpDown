@@ -33,6 +33,10 @@ class CountUpDownView extends WatchUi.View {
     private var repeatDX = 0;     // extra horizontal offset for the repeat icon
     private var speakerDX = 0;    // extra horizontal offset for the speaker icon
     private var vibrationDX = 0;  // extra horizontal offset for the vibration icon
+    private var resetCount = 0;
+    private var resetCountX = 0;
+    private var resetCountY = 0;
+    private var resetCountCentered = true;
     private var isCountingUpView = false;
     private var isRepeatedView = false;
     private var isMirroredView = false;
@@ -86,12 +90,19 @@ class CountUpDownView extends WatchUi.View {
             iconYTop = iconYBottom;
             var alertWidth = supportsTones ? 2 * smallWidth + iconGap : smallWidth;
             var rowWidth = upArrowBitmap.getWidth() + modeWidth + smallWidth + alertWidth + 4 * iconGap;
+            // Room for the reset counter at the end of the row, up to two digits.
+            var counterFont = Graphics.FONT_XTINY;
+            var counterWidth = dc.getFontHeight(counterFont) * 6 / 10 + gap + dc.getTextWidthInPixels("99", counterFont);
+            rowWidth += 2 * iconGap + counterWidth;
             iconXLeft = (screenWidth - rowWidth) / 2;
             iconXCenter = iconXLeft + upArrowBitmap.getWidth() + iconGap;
             iconXRight = iconXCenter + modeWidth + iconGap;
             var alertLeft = iconXRight + smallWidth + 2 * iconGap;
             speakerX = alertLeft;
             vibrationX = supportsTones ? alertLeft + smallWidth + iconGap : alertLeft;
+            resetCountCentered = false;
+            resetCountX = alertLeft + alertWidth + 2 * iconGap;
+            resetCountY = iconYBottom + countMirroredBitmap.getHeight() / 2;
         } else {
             iconXLeft = ((screenWidth / 10) * 1.5) + (upArrowBitmap.getWidth() / 2);
             iconXRight = ((screenWidth / 10) * 8) - (upArrowBitmap.getWidth() / 2);
@@ -101,6 +112,10 @@ class CountUpDownView extends WatchUi.View {
             iconXCenter = (screenWidth - modeWidth) / 2;
             speakerX = iconXCenter - gap - smallWidth;
             vibrationX = iconXCenter + modeWidth + gap;
+            // Reset counter: centered just below the icon row, where the screen is widest.
+            resetCountCentered = true;
+            resetCountX = screenWidth / 2;
+            resetCountY = iconYBottom + countMirroredBitmap.getHeight() + dc.getFontHeight(Graphics.FONT_XTINY) / 2;
 
             // The AMOLED fēnix 8 targets ship larger in-app icons, so the up arrow is
             // wider than the 16 px base. Nudge the icons into place around the larger text.
@@ -170,6 +185,7 @@ class CountUpDownView extends WatchUi.View {
                 dc.drawBitmap(iconXCenter,  iconYBottom, countDownResetBitmap);
             }
         }
+        drawResetCount(dc);
     }
 
     // Called when this View is removed from the screen. Save the
@@ -201,6 +217,10 @@ class CountUpDownView extends WatchUi.View {
                 label = "Count Down";
                 color = Graphics.COLOR_GREEN;
                 break;
+            case CountDirectionType.Holding:
+                label = "Hold";
+                color = Graphics.COLOR_ORANGE;
+                break;
             case CountDirectionType.Paused:
                 label = "Paused";
                 color = Graphics.COLOR_YELLOW;
@@ -213,10 +233,33 @@ class CountUpDownView extends WatchUi.View {
     }
 
     function updateTimerValue(value) as Void {
-        var minutes = (value / 60);
-        var seconds = (value % 60);
-        currentTimerElement.setText(Lang.format("$1$:$2$", [ minutes.format("%02d"), seconds.format("%02d") ]));
+        currentTimerElement.setText(Utils.formatTime(value));
         // WatchUi.requestUpdate();
+    }
+
+    function updateResetCount(count) as Void {
+        resetCount = count;
+    }
+
+    //! A finish flag followed by how many times the counter reached 0 or the target.
+    //! Drawn in code, so it scales with the font and needs no bitmap per resolution.
+    private function drawResetCount(dc as Dc) as Void {
+        var font = Graphics.FONT_XTINY;
+        var text = resetCount.toString();
+        var gap = 4;
+        var size = dc.getFontHeight(font) * 6 / 10;
+        var left = resetCountX;
+        if (resetCountCentered) {
+            left -= (size + gap + dc.getTextWidthInPixels(text, font)) / 2;
+        }
+        var top = resetCountY - size / 2;
+        var pole = (size < 16) ? 2 : 3;
+        dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(left, top, pole, size);
+        dc.fillPolygon([[left + pole, top], [left + size, top + size * 3 / 10], [left + pole, top + size * 6 / 10]]);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left + size + gap, resetCountY, font, text,
+                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     function setCountingParameters(isUp, isMir, isRep) as Void {

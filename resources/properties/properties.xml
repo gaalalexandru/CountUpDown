@@ -1,13 +1,15 @@
 <resources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
     <properties>
-        <property id="appVersion" type="string">1.0.0</property>
         <property id="countInterval" type="number">30</property>
         <property id="countDirectionUp" type="boolean">true</property>
         <property id="countTypeMirrored" type="boolean">false</property>
         <property id="countRepetitionMode" type="boolean">true</property>
         <property id="beepEnabled" type="boolean">true</property>
         <property id="vibrateEnabled" type="boolean">true</property>
+        <property id="holdAtReset" type="boolean">false</property>
+        <property id="holdMaxSeconds" type="number">10</property>
+        <property id="powerSaver" type="boolean">false</property>
     </properties>
 
     <!-- <settings>

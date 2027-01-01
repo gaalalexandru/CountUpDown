@@ -3,6 +3,11 @@ import Toybox.System;
 
 //! Shared utility methods for the application.
 class Utils {
+    //! Format seconds as mm:ss.
+    static function formatTime(seconds as Number) as String {
+        return Lang.format("$1$:$2$", [(seconds / 60).format("%02d"), (seconds % 60).format("%02d")]);
+    }
+
     //! Write a value to the Connect IQ debug log.
     (:debug)
     static function log(message) as Void {
