@@ -256,13 +256,7 @@ Add `-r` to `monkeyc` for a release build. In debug builds, `Utils.log(message)`
 
 ### Change the app version
 
-Set `version` on `<iq:application>` in `manifest.xml`, then run this from the repository root before building:
-
-```sh
-python3 tools/sync_version.py
-```
-
-Connect IQ apps cannot read their own manifest, so the script copies the version into `resources/strings/version.xml`, which **Settings > Version** shows. Do not edit that file by hand.
+Set `AppVersion` in `resources/strings/strings.xml` before building a release, and enter the same version when you upload to the store. **Settings > Version** shows it.
 
 ### Manual checks
 

@@ -5,7 +5,7 @@
         Use "Monkey C: Edit Application" from the Visual Studio Code command palette
         to update the application attributes.
     -->
-    <iq:application id="23ae430e-b907-48c9-a816-c772785cc022" type="watch-app" name="@Strings.AppName" entry="CountUpDownApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0" version="1.1.0">
+    <iq:application id="23ae430e-b907-48c9-a816-c772785cc022" type="watch-app" name="@Strings.AppName" entry="CountUpDownApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0">
         <!--
             Use the following from the Visual Studio Code comand palette to edit
             the build targets:
