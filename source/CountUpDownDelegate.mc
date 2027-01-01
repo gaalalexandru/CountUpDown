@@ -433,6 +433,12 @@ class CountUpDownDelegate extends WatchUi.BehaviorDelegate {
                                                 "power_saver_toggle", Settings.getPowerSaver(),
                                                 {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
 
+        // Information only. The string is generated from manifest.xml by tools/sync_version.py.
+        menu.addItem(new WatchUi.MenuItem("Version",
+                                          WatchUi.loadResource($.Rez.Strings.AppVersion) as String,
+                                          "version",
+                                          {:alignment=>WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT}));
+
         WatchUi.pushView(menu, new $.SettingsMenuDelegate(), WatchUi.SLIDE_UP);
     }
 

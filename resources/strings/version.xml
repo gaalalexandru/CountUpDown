@@ -1,0 +1,4 @@
+<!-- Generated from manifest.xml by tools/sync_version.py. Do not edit. -->
+<strings>
+    <string id="AppVersion" translatable="false">1.1.0</string>
+</strings>

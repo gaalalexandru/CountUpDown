@@ -57,6 +57,7 @@ A red slash means that alert is switched off in the app. The speaker appears onl
 | **Hold at Reset** | On / Off | At zero or the target, keeps alerting until you press a button or the maximum hold time ends. |
 | **Max Hold Time** | `00:01`–`59:59` | The longest a hold can last. |
 | **Power Saver** | On / Off | Redraws the screen every five seconds instead of every second. |
+| **Version** | None | Shows the app version. Selecting it does nothing. |
 
 Beep and Vibrate default to **On**. Hold at Reset and Power Saver default to **Off**, with a maximum hold of 10 seconds. For a silent timer on a tone-capable watch, turn both off. On a Venu Sq or Venu Sq 2, turning Vibrate off silences the endpoint alert.
 
@@ -252,6 +253,16 @@ monkeydo build/venusq2/CountUpDown.prg venusq2
 ```
 
 Add `-r` to `monkeyc` for a release build. In debug builds, `Utils.log(message)` prints a line and `Utils.logWithNewline(message, false)` prints a fragment. Release builds skip the print operations. Expressions passed as log arguments can still incur work, including string construction inside the one-second callback.
+
+### Change the app version
+
+Set `version` on `<iq:application>` in `manifest.xml`, then run this from the repository root before building:
+
+```sh
+python3 tools/sync_version.py
+```
+
+Connect IQ apps cannot read their own manifest, so the script copies the version into `resources/strings/version.xml`, which **Settings > Version** shows. Do not edit that file by hand.
 
 ### Manual checks
 
